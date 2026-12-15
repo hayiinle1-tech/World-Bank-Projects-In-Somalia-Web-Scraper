@@ -123,3 +123,45 @@ TENDER_WORDS = re.compile(
 
 def looks_like_tender(text: str) -> bool:
     return bool(TENDER_WORDS.search(text or ""))
+
+
+# --------------------------------------------------------------------------- POST + cache
+def http_post(url: str, body: bytes, content_type: str, retries: int = 3, timeout: int = 60) -> bytes:
+    last = None
+    for attempt in range(1, retries + 1):
+        try:
+            req = urllib.request.Request(url, data=body, method="POST",
+                                         headers={"User-Agent": USER_AGENT, "Accept": "application/json",
+                                                  "Content-Type": content_type})
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read()
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            last = e
+            if isinstance(e, urllib.error.HTTPError) and e.code in (400, 401, 403, 404, 405):
+                break
+            time.sleep(2 ** attempt)
+    raise RuntimeError(f"POST failed {url}: {last}")
+
+
+def remember(name: str, fresh: list[dict], keep_days: int = 60) -> list[dict]:
+    """Keep notices a source found on earlier runs (data/cache_<name>.json), so feeds and
+    first pages that only show the newest items don't make older open tenders vanish."""
+    from pathlib import Path
+    path = Path(__file__).resolve().parent.parent / "data" / f"cache_{name}.json"
+    try:
+        old = {r["source_id"]: r for r in json.loads(path.read_text(encoding="utf-8"))}
+    except (OSError, ValueError):
+        old = {}
+    cutoff = (datetime.now(timezone.utc).date() - timedelta(days=keep_days)).isoformat()
+    merged = {r["source_id"]: r for r in fresh}
+    for sid, r in old.items():
+        if sid not in merged and max(r.get("published") or "", r.get("deadline") or "") >= cutoff:
+            merged[sid] = r
+    rows = sorted(merged.values(), key=lambda r: r.get("published") or "", reverse=True)
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
+    return rows
+
+
+SOMALI_PLACES = re.compile(r"\b(somali|somalia|somaliland|mogadishu|puntland|jubaland|galmudug|hirshabelle|"
+                           r"hargeisa|baidoa|kismayo|garowe|bosaso|berbera|beledweyne|dhusamareeb)\b", re.I)

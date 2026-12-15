@@ -9,6 +9,17 @@
       "enabled": true,
       "notices": true
     },
+    "somalijobs": {"_about": "Somali Jobs tenders page: NGOs, UN agencies, donors and Somali governments. Keeps earlier finds for 45 days.", "enabled": true, "pages": 1, "detail_pages": 25, "keep_days": 45},
+    "findatender": {"_about": "UK Find a Tender official data: UK government (FCDO and others) notices mentioning Somalia.", "enabled": true, "days": 2, "max_pages": 80},
+    "eutenders": {"_about": "EU Funding & Tenders portal: open and forthcoming EU calls mentioning Somalia.", "enabled": true, "keywords": ["somalia", "somaliland"]},
+    "grantsgov": {"_about": "US Grants.gov: open and forecast US grants mentioning Somalia.", "enabled": true, "keywords": ["Somalia", "Somaliland", "Mogadishu"]},
+    "ungm": {
+      "_about": "UN Global Marketplace: tenders from UNICEF, WFP, UNDP, FAO, IOM, UNHCR, UNOPS and other UN agencies for Somalia.",
+      "enabled": true,
+      "country_ids": ["2480"],
+      "include_multi": true,
+      "pages": 10
+    },
     "iati": {
       "_about": "1,000+ funders: AfDB, UNDP, UNICEF, WFP, FAO, IOM, EU, USAID, FCDO, Germany, Sweden, Norway, TIKA, NGOs...",
       "enabled": true,

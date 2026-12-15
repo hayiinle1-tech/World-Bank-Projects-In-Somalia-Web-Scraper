@@ -1,0 +1,51 @@
+name: Test new tender sources (no deploy)
+
+# Runs only on the sources-upgrade branch. It scrapes every source, prints what each
+# one found and saves the data as a downloadable file. It does not commit, merge or
+# change the live website.
+on:
+  push:
+    branches: [sources-upgrade]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Scrape all sources
+        env:
+          RELIEFWEB_APPNAME: ${{ secrets.RELIEFWEB_APPNAME }}
+        run: python scraper/run.py || true
+      - name: Summary per source
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, collections, datetime
+          today = datetime.date.today().isoformat()
+          m = json.load(open("data/meta.json"))
+          print("| Source | OK | Notices | Projects | Error |\n|---|---|---|---|---|")
+          for s in m["sources"]:
+              print(f"| {s['source']} | {s['ok']} | {s.get('notices','')} | {s.get('projects','')} | {s.get('error','')[:80]} |")
+          N = json.load(open("data/notices.json"))
+          rows = collections.defaultdict(lambda: [0, 0, 0])
+          for n in N:
+              for s in n.get("sources", []):
+                  r = rows[s.get("source", "?")]
+                  r[0] += 1
+                  if n.get("deadline") and n["deadline"] >= today: r[1] += 1
+                  if (n.get("published") or "") >= (datetime.date.today() - datetime.timedelta(days=7)).isoformat(): r[2] += 1
+          print("\n| Source | Notices | Open now | Published last 7 days |\n|---|---|---|---|")
+          for k, (a, b, c) in sorted(rows.items(), key=lambda x: -x[1][0]):
+              print(f"| {k} | {a} | {b} | {c} |")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-data
+          path: data/
